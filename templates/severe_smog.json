@@ -1,0 +1,84 @@
+{
+  "headline": "High-smog day plan: cut outdoor exposure and avoid adding local smoke",
+  "safety_note": "Offline general guidance only — not medical advice. Children, older adults, and anyone with asthma or breathing sensitivity should stay indoors during peak smog and consult a doctor if symptoms appear.",
+  "daily_routine": [
+    {
+      "title": "Move morning walks to afternoon or indoors",
+      "detail": "Winter smog traps near the ground between 6:00 AM and 9:30 AM. Shift brisk walks and workouts indoors or to 1:00 PM - 4:00 PM.",
+      "time_window": "Morning / Afternoon",
+      "impact_key": "shift_exercise_to_low_aqi_hours"
+    },
+    {
+      "title": "Wear a well-fitted N95/FFP2 mask on outdoor commutes",
+      "detail": "Pinch the nose bridge firmly before stepping out for school runs, errands, or two-wheeler rides. Replace masks once straps loosen or breathing feels restricted.",
+      "time_window": "Before leaving home",
+      "impact_key": "n95_mask_outdoors"
+    },
+    {
+      "title": "Switch solo car trips to metro, bus, or carpool",
+      "detail": "Combine errands into one trip and use public transit or a shared office carpool to cut tailpipe particulates on congested roads.",
+      "time_window": "Commute hours",
+      "impact_key": "car_to_metro_or_bus"
+    }
+  ],
+  "indoor_air": [
+    {
+      "title": "Run the purifier in the bedroom 30 minutes before sleep",
+      "detail": "Keep the bedroom door and windows closed so the HEPA filter can bring particulate levels down before bedtime, especially for kids and older adults.",
+      "time_window": "9:30 PM - 7:00 AM",
+      "impact_key": "purifier_in_bedroom"
+    },
+    {
+      "title": "Seal windows during morning and late-evening peaks",
+      "detail": "Close balcony doors and place a damp rolled towel along wide door gaps during peak traffic hours. Cross-ventilate briefly for 15 minutes midday when outdoor haze lifts.",
+      "time_window": "6:00 AM - 10:00 AM, 6:00 PM - 11:00 PM",
+      "impact_key": "seal_windows_during_peak_hours"
+    },
+    {
+      "title": "Wet-mop floors and skip incense or dry sweeping",
+      "detail": "Dry brooms kick settled fine dust back into the air. Use a damp cloth or mop, turn on the kitchen chimney while frying, and pause agarbatti or candles on high-AQI days.",
+      "time_window": "Daily cleaning",
+      "impact_key": null
+    }
+  ],
+  "sustainable_alternatives": [
+    {
+      "title": "Share a 3-person carpool for office or school runs",
+      "detail": "Coordinate with two neighbours on the same route to take turns driving, lowering both street-level exhaust and fuel bills.",
+      "time_window": "Weekday commutes",
+      "impact_key": "car_to_carpool"
+    },
+    {
+      "title": "Use electric two-wheelers or walk for short errands",
+      "detail": "For trips under 3 km on lower-AQI afternoons, choose an e-scooter, cycle, or walk instead of short cold-engine petrol rides.",
+      "time_window": "Afternoon errands",
+      "impact_key": "two_wheeler_to_ev_or_walk"
+    },
+    {
+      "title": "Cook with LPG or electric induction instead of solid fuels",
+      "detail": "Avoid firewood, coal, or charcoal tandoors at home; pair LPG or induction cooking with a kitchen exhaust fan vented outdoors.",
+      "time_window": "Meal prep",
+      "impact_key": "biomass_to_lpg_or_induction"
+    }
+  ],
+  "community_actions": [
+    {
+      "title": "Ask your RWA to ban dry-leaf and garbage burning",
+      "detail": "Encourage composting pits for garden waste and ask security staff to report open trash fires immediately to municipal helplines.",
+      "time_window": "Weekly RWA check-in",
+      "impact_key": null
+    },
+    {
+      "title": "Start a school-gate no-idling and carpool WhatsApp group",
+      "detail": "Idle engines outside school gates create sharp local PM2.5 spikes for children. Organize parent carpools and ask drivers to switch off engines while waiting.",
+      "time_window": "School drop-off / pick-up",
+      "impact_key": "car_to_carpool"
+    },
+    {
+      "title": "Set up a shared clean-air room in your apartment complex",
+      "detail": "Propose placing a HEPA purifier in the community hall or library so elderly residents and kids without home purifiers have a low-dust space during severe smog.",
+      "time_window": "Severe-AQI days",
+      "impact_key": "purifier_in_bedroom"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Lint with ruff
+        run: ruff check .
+      - name: Check formatting with ruff
+        run: ruff format --check .
+      - name: Type-check with mypy
+        run: mypy app.py config.py services
+      - name: Run pytest with coverage
+        run: pytest --cov=services --cov-report=term-missing

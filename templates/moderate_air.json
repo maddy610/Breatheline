@@ -1,0 +1,84 @@
+{
+  "headline": "Moderate-air day plan: lock in low-emission habits and keep indoor dust low",
+  "safety_note": "Offline general guidance only — not medical advice. Sensitive individuals (children, older adults, or people with asthma) should still monitor symptoms and consult a doctor if breathing feels tight.",
+  "daily_routine": [
+    {
+      "title": "Plan outdoor walks for late morning or afternoon",
+      "detail": "Even on milder days, roadside traffic peaks early and late. Pick parks away from arterial roads and time exercise outside rush hour.",
+      "time_window": "10:00 AM - 4:00 PM",
+      "impact_key": "shift_exercise_to_low_aqi_hours"
+    },
+    {
+      "title": "Take the metro or bus for your regular commute",
+      "detail": "Keeping private cars off the road on moderate days slows the buildup of winter particulates across your neighbourhood.",
+      "time_window": "Weekday commutes",
+      "impact_key": "car_to_metro_or_bus"
+    },
+    {
+      "title": "Keep an N95 mask in your bag for dusty stretches",
+      "detail": "Construction zones and traffic junctions can spike locally even when citywide AQI looks moderate.",
+      "time_window": "While commuting",
+      "impact_key": "n95_mask_outdoors"
+    }
+  ],
+  "indoor_air": [
+    {
+      "title": "Cross-ventilate during midday while air is fresher",
+      "detail": "Open opposite windows for 20-30 minutes in the afternoon to flush out indoor cooking fumes and CO2, then close them before evening rush hour.",
+      "time_window": "1:00 PM - 4:00 PM",
+      "impact_key": "seal_windows_during_peak_hours"
+    },
+    {
+      "title": "Run exhaust fans while cooking and wet-dust weekly",
+      "detail": "Turn on the kitchen chimney before heating oil and wipe shelves with a damp cloth so indoor PM2.5 stays low without needing high purifier speeds.",
+      "time_window": "Meal times",
+      "impact_key": null
+    },
+    {
+      "title": "Clean purifier pre-filters before winter smog peaks",
+      "detail": "Vacuum the mesh pre-filter every two weeks so the HEPA cartridge stays ready for sudden severe-AQI episodes.",
+      "time_window": "Weekend maintenance",
+      "impact_key": "purifier_in_bedroom"
+    }
+  ],
+  "sustainable_alternatives": [
+    {
+      "title": "Switch short petrol two-wheeler rides to EV, cycle, or walking",
+      "detail": "Short market and tuition runs are ideal for walking, cycling, or an electric scooter with zero tailpipe smoke.",
+      "time_window": "Daily errands",
+      "impact_key": "two_wheeler_to_ev_or_walk"
+    },
+    {
+      "title": "Use LPG or electric induction for all home cooking",
+      "detail": "Electric induction and well-vented LPG keep kitchen particulates low and cut household carbon emissions.",
+      "time_window": "Meal prep",
+      "impact_key": "biomass_to_lpg_or_induction"
+    },
+    {
+      "title": "Build a regular neighbourhood carpool",
+      "detail": "Pair up with two colleagues or parents on the same route at least three days a week.",
+      "time_window": "Weekdays",
+      "impact_key": "car_to_carpool"
+    }
+  ],
+  "community_actions": [
+    {
+      "title": "Coordinate dust control with your RWA and local ward",
+      "detail": "Ask construction sites nearby to use green mesh netting and water sprinkling before winter inversion sets in.",
+      "time_window": "Monthly RWA meeting",
+      "impact_key": null
+    },
+    {
+      "title": "Organize a shared school-run carpool roster",
+      "detail": "Fewer cars at the school gate means cleaner air for kids and less congestion every morning.",
+      "time_window": "School days",
+      "impact_key": "car_to_carpool"
+    },
+    {
+      "title": "Share daily CPCB monitor links in your building group",
+      "detail": "Help neighbours check the nearest ground station before planning outdoor sports or senior-citizen walks.",
+      "time_window": "Every morning",
+      "impact_key": null
+    }
+  ]
+}
