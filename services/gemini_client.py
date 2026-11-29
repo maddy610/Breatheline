@@ -8,20 +8,23 @@ import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import streamlit as st
 from dotenv import load_dotenv
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import BaseModel, ValidationError
+from streamlit.errors import StreamlitSecretNotFoundError
 
 from config import (
     CACHE_TTL_SECONDS,
     DEFAULT_GEMINI_MODEL,
     FALLBACK_BANNERS,
+    GEMINI_TEMPERATURE,
     GEMINI_TIMEOUT_SECONDS,
     MAX_RETRIES,
+    MS_PER_SECOND,
     RETRY_BACKOFF_SECONDS,
 )
 from services.air_data import AirQualityReport
@@ -30,6 +33,9 @@ from services.impact import ImpactEstimate
 from services.validators import AdvicePlan, ChoiceExplanation, HouseholdProfile, ImpactKey
 
 logger = logging.getLogger(__name__)
+
+_ENV_PATH: Path = Path(__file__).resolve().parent.parent / ".env"
+_GEMINI_TRANSIENT_ERRORS = (genai_errors.APIError, TimeoutError, OSError, RuntimeError)
 
 _PLAN_SYSTEM_INSTRUCTION: str = (
     "You are BreatheLine, a practical air-quality and low-emission lifestyle assistant for "
@@ -69,9 +75,6 @@ class PlanGenerationResult:
     model_used: str
 
 
-_ENV_PATH: Path = Path(__file__).resolve().parent.parent / ".env"
-
-
 def get_api_key() -> str | None:
     """Load .env and return GOOGLE_API_KEY from env or st.secrets without logging it."""
     load_dotenv(_ENV_PATH)
@@ -79,9 +82,10 @@ def get_api_key() -> str | None:
     if env_key:
         return env_key
     try:
+        # Streamlit raises StreamlitSecretNotFoundError/FileNotFoundError if secrets.toml is absent.
         secret_key = str(st.secrets.get("GOOGLE_API_KEY", "")).strip()
         return secret_key or None
-    except Exception:
+    except (FileNotFoundError, KeyError, RuntimeError, StreamlitSecretNotFoundError):
         return None
 
 
@@ -99,22 +103,20 @@ def _call_gemini_json(
     model_name: str,
 ) -> str:
     """Invoke Gemini with JSON schema output, timeout, and one retry with backoff."""
-    timeout_ms = int(GEMINI_TIMEOUT_SECONDS * 1000)
+    timeout_ms = int(GEMINI_TIMEOUT_SECONDS * MS_PER_SECOND)
     client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_ms))
     config = types.GenerateContentConfig(
         system_instruction=system_instruction,
         response_mime_type="application/json",
         response_schema=schema,
-        temperature=0.3,
+        temperature=GEMINI_TEMPERATURE,
     )
 
     last_error: Exception | None = None
     for attempt in range(MAX_RETRIES + 1):
         try:
             response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=config,
+                model=model_name, contents=prompt, config=config
             )
             text = getattr(response, "text", None)
             if not isinstance(text, str) or not text.strip():
@@ -122,7 +124,7 @@ def _call_gemini_json(
             return text
         except GeminiInvalidDataError:
             raise
-        except Exception as exc:
+        except _GEMINI_TRANSIENT_ERRORS as exc:
             last_error = exc
             logger.warning("Gemini request attempt %d failed: %s", attempt + 1, type(exc).__name__)
             if attempt < MAX_RETRIES:
@@ -137,8 +139,8 @@ def _generate_plan_cached(
     air_summary_json: str,
     refinement_note: str,
     model_name: str,
-) -> dict[str, Any]:
-    """Cached Gemini plan call. Raises on failure so errors/fallbacks are never cached."""
+) -> str:
+    """Cached Gemini plan call returning validated JSON. Raises on failure so errors never cache."""
     api_key = get_api_key()
     if not api_key:
         raise GeminiRequestError("Missing API key during cached call.")
@@ -152,7 +154,6 @@ def _generate_plan_cached(
         "Generate a tailored 4-category air-quality plan for this household.\n"
         f"<USER_DATA>\n{json.dumps(user_payload, ensure_ascii=False)}\n</USER_DATA>"
     )
-
     raw_text = _call_gemini_json(
         prompt=prompt,
         system_instruction=_PLAN_SYSTEM_INSTRUCTION,
@@ -165,8 +166,7 @@ def _generate_plan_cached(
     except ValidationError as exc:
         logger.warning("Gemini plan failed Pydantic validation: %s", exc)
         raise GeminiInvalidDataError("Gemini response did not match AdvicePlan schema.") from exc
-
-    return validated.model_dump()
+    return validated.model_dump_json()
 
 
 def _serialize_air_summary(report: AirQualityReport) -> str:
@@ -174,7 +174,7 @@ def _serialize_air_summary(report: AirQualityReport) -> str:
     return json.dumps(
         {
             "city": report.city_label,
-            "source_mode": report.source_mode,
+            "source_mode": str(report.source_mode),
             "cpcb_aqi": report.cpcb_aqi,
             "cpcb_band": report.band.name,
             "governing_pollutant": report.governing_pollutant,
@@ -200,7 +200,16 @@ def generate_advice_plan(
     report: AirQualityReport,
     refinement_note: str = "",
 ) -> PlanGenerationResult:
-    """Generate a tailored plan via Gemini or fall back cleanly with a specific banner."""
+    """Generate a tailored plan via Gemini or fall back cleanly with a specific banner.
+
+    Args:
+        profile: Validated household context.
+        report: Active CPCB air-quality report (model or manual).
+        refinement_note: Optional sanitized follow-up instruction.
+
+    Returns:
+        ``PlanGenerationResult`` containing the plan and any fallback banner.
+    """
     model_name = get_model_name()
     vulnerable = profile.has_vulnerable_members()
 
@@ -208,14 +217,14 @@ def generate_advice_plan(
         return _fallback_result(report.cpcb_aqi, vulnerable, "no_api_key")
 
     try:
-        plan_dict = _generate_plan_cached(
+        validated_json = _generate_plan_cached(
             profile_json=profile.model_dump_json(),
             air_summary_json=_serialize_air_summary(report),
             refinement_note=refinement_note,
             model_name=model_name,
         )
         return PlanGenerationResult(
-            plan=AdvicePlan.model_validate(plan_dict),
+            plan=AdvicePlan.model_validate_json(validated_json),
             is_fallback=False,
             banner_message=None,
             model_used=model_name,
@@ -227,31 +236,15 @@ def generate_advice_plan(
 
 
 @st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
-def _explain_choice_cached(
-    label: str,
-    before_value: float,
-    after_value: float,
-    delta_value: float,
-    unit: str,
-    city_label: str,
-    model_name: str,
-) -> str:
+def _explain_choice_cached(choice_payload_json: str, model_name: str) -> str:
     """Cached Gemini explanation for a Choice Simulator calculation. Raises on failure."""
     api_key = get_api_key()
     if not api_key:
         raise GeminiRequestError("Missing API key.")
 
-    payload = {
-        "choice": label,
-        "city": city_label,
-        "before": before_value,
-        "after": after_value,
-        "change": delta_value,
-        "unit": unit,
-    }
     prompt = (
         "Explain this computed air-quality/emissions estimate in 2-3 plain sentences.\n"
-        f"<USER_DATA>\n{json.dumps(payload, ensure_ascii=False)}\n</USER_DATA>"
+        f"<USER_DATA>\n{choice_payload_json}\n</USER_DATA>"
     )
     raw_text = _call_gemini_json(
         prompt=prompt,
@@ -261,10 +254,9 @@ def _explain_choice_cached(
         model_name=model_name,
     )
     try:
-        parsed = ChoiceExplanation.model_validate_json(raw_text)
+        return ChoiceExplanation.model_validate_json(raw_text).explanation
     except ValidationError as exc:
         raise GeminiInvalidDataError("Invalid ChoiceExplanation payload.") from exc
-    return parsed.explanation
 
 
 def _deterministic_choice_explanation(estimate: ImpactEstimate) -> str:
@@ -281,21 +273,32 @@ def explain_choice_impact(
     estimate: ImpactEstimate,
     city_label: str,
 ) -> tuple[str, str | None]:
-    """Return a 2-3 sentence explanation of a computed choice impact, with offline fallback."""
+    """Return a 2-3 sentence explanation of a computed choice impact, with offline fallback.
+
+    Args:
+        estimate: Deterministic ``ImpactEstimate`` from ``services.impact``.
+        city_label: Active city label for contextual wording.
+
+    Returns:
+        Tuple of ``(explanation_text, fallback_banner_or_none)``.
+    """
     if not get_api_key():
         return _deterministic_choice_explanation(estimate), FALLBACK_BANNERS["no_api_key"]
 
+    choice_payload_json = json.dumps(
+        {
+            "choice": estimate.label,
+            "city": city_label,
+            "before": estimate.before_value,
+            "after": estimate.after_value,
+            "change": estimate.delta_value,
+            "unit": estimate.unit,
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    )
     try:
-        text = _explain_choice_cached(
-            label=estimate.label,
-            before_value=estimate.before_value,
-            after_value=estimate.after_value,
-            delta_value=estimate.delta_value,
-            unit=estimate.unit,
-            city_label=city_label,
-            model_name=get_model_name(),
-        )
-        return text, None
+        return _explain_choice_cached(choice_payload_json, get_model_name()), None
     except GeminiInvalidDataError:
         return _deterministic_choice_explanation(estimate), FALLBACK_BANNERS["invalid_data"]
     except GeminiRequestError:

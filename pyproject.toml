@@ -3,11 +3,44 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "W", "B", "UP", "C90", "SIM", "N"]
-ignore = []
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "B",
+    "SIM",
+    "C4",
+    "UP",
+    "PL",
+    "RET",
+    "ARG",
+    "PTH",
+    "PERF",
+    "D",
+    "C90",
+    "ANN",
+]
+ignore = [
+    # Conflicts with D211 (no-blank-line-before-class) in Google docstring convention
+    "D203",
+    # Conflicts with D212 (multi-line-summary-first-line) in Google docstring convention
+    "D213",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.lint.mccabe]
-max-complexity = 10
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-args = 5
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use pytest fixtures, mock kwargs, numeric edge-case literals, and short test names
+# where verbose docstrings and full return annotations add noise without improving safety.
+"tests/*.py" = ["D", "ANN", "PLR2004", "ARG001", "ARG002"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -15,12 +48,7 @@ indent-style = "space"
 
 [tool.mypy]
 python_version = "3.11"
-warn_return_any = true
+strict = true
 warn_unused_configs = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-check_untyped_defs = true
-no_implicit_optional = true
-strict_equality = true
 ignore_missing_imports = true
 exclude = ["tests/"]

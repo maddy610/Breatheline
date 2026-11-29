@@ -3,6 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
+
+
+class AirSourceMode(StrEnum):
+    """Origin of the active air-quality reading."""
+
+    MODEL = "model"
+    MANUAL = "manual"
+
+
+class ManualReadingType(StrEnum):
+    """Supported user-entered local monitor reading units."""
+
+    CPCB_AQI = "CPCB AQI"
+    PM25 = "PM2.5 (µg/m³)"
+
 
 PROBLEM_STATEMENT: str = (
     "Create a GenAI-powered assistant that helps families and communities navigate severe "
@@ -13,6 +29,7 @@ PROBLEM_STATEMENT: str = (
 
 APP_TITLE: str = "BreatheLine"
 APP_TAGLINE: str = "Cleaner air choices for your family and neighbourhood."
+DEFAULT_CITY: str = "Delhi"
 
 MAX_REFINEMENTS: int = 5
 MAX_FREE_TEXT_LENGTH: int = 100
@@ -20,6 +37,8 @@ CACHE_TTL_SECONDS: int = 3600
 
 HTTP_TIMEOUT_SECONDS: float = 10.0
 GEMINI_TIMEOUT_SECONDS: float = 25.0
+MS_PER_SECOND: int = 1000
+GEMINI_TEMPERATURE: float = 0.3
 RETRY_BACKOFF_SECONDS: float = 1.0
 MAX_RETRIES: int = 1
 
@@ -33,6 +52,17 @@ OPEN_METEO_PAST_HOURS: int = 24
 OPEN_METEO_FORECAST_HOURS: int = 1
 MIN_VALID_HOURS: int = 12
 GEOCODING_MAX_RESULTS: int = 5
+
+DEFAULT_MANUAL_AQI: int = 240
+MANUAL_AQI_STEP: int = 5
+DEFAULT_MANUAL_PM25: float = 110.0
+MAX_MANUAL_PM25: float = 1000.0
+MANUAL_PM25_STEP: float = 5.0
+
+CHART_HEIGHT_PX: int = 270
+CHART_TEXT_COLOR: str = "#14212B"
+CHART_BORDER_COLOR: str = "#CBD5E1"
+CHART_BG_COLOR: str = "#FFFFFF"
 
 WHO_PM25_24H_GUIDELINE: float = 15.0
 INDIA_NAAQS_PM25_24H: float = 60.0

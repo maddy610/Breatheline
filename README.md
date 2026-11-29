@@ -100,15 +100,20 @@ All outputs from `services/impact.py` are explicitly labelled **estimates** and 
 
 ```text
 +-----------------------------------------------------------------------+
-|                         app.py (Streamlit UI)                         |
-|  Sidebar profile | Today's Air | 4-Tab Plan | Simulator | Exports     |
+|                    app.py (Thin Streamlit Entry Point)                |
++-----------------------------------+-----------------------------------+
+                                    |
+                                    v
++-----------------------------------------------------------------------+
+|  ui/ Package: sidebar | air_section | plan_tabs | simulator           |
+|               checklist | followup | components                       |
 +----+--------------------+--------------------+-------------------+----+
      |                    |                    |                   |
      v                    v                    v                   v
 +----------------+ +--------------+ +---------------------+ +--------------+
 | validators.py  | | air_data.py  | | gemini_client.py    | | impact.py    |
-| sanitize_input | | Open-Meteo   | | google-genai JSON   | | Pure CO2e &  |
-| Pydantic specs | | CAMS + CPCB  | | + fallback.py       | | PM2.5 math   |
+| sanitize_input | | + cpcb.py    | | google-genai JSON   | | + impact_    |
+| Pydantic specs | | Open-Meteo   | | + fallback.py       | |   specs.py   |
 +----------------+ +--------------+ +---------------------+ +--------------+
                                                                    |
                                            +-----------------------+
@@ -142,10 +147,11 @@ cp .env.example .env
 # 4. Run BreatheLine
 streamlit run app.py
 
-# 5. Run code quality checks and tests (offline, no key or network needed)
+# 5. Run code quality, security, and test checks (offline, no key or network needed)
 ruff check .
 ruff format --check .
-mypy app.py config.py services
+mypy app.py config.py services ui
+bandit -r app.py config.py services ui -q
 pytest --cov=services --cov-report=term-missing
 ```
 
@@ -155,12 +161,12 @@ pytest --cov=services --cov-report=term-missing
 
 | Criterion | How this repo addresses it | File(s) |
 | :--- | :--- | :--- |
-| **Code Quality** | Full type hints, docstrings on all public functions/classes, centralized constants, every function $\le 40$ lines, cyclomatic complexity $\le 10$, `logging` instead of `print`, zero `ruff` or `mypy` issues, GitHub Actions CI. | `config.py`, `app.py`, `services/*.py`, `pyproject.toml`, `.github/workflows/ci.yml` |
-| **Security** | Unicode/Indic-safe `sanitize_input()` on all free text (strips HTML/scripts, braces, backticks, SQL comments while preserving ordinary English words), server-side enum validation, `<USER_DATA>` prompt isolation, strict Pydantic validation of Gemini output, `.env` via `python-dotenv`, zero `unsafe_allow_html`, timeouts and specific exception handling. | `services/validators.py`, `services/gemini_client.py`, `services/air_data.py`, `.gitignore`, `.env.example` |
-| **Efficiency** | `@st.cache_data(ttl=3600)` on geocoding, air-data fetch, and Gemini calls with hashable inputs only; cached functions raise on error so failures/fallbacks are never cached; single structured JSON Gemini call per plan; timeout + 1 backoff retry; checkboxes never trigger API calls. | `services/air_data.py`, `services/gemini_client.py`, `app.py` |
-| **Testing** | 61 passing `pytest` tests (94% coverage on `services/`) with mocked HTTP and Gemini clients (runs fully offline without a key), covering sanitization, CPCB breakpoint edges, 24h mean with missing values / <12h failure, `domains=cams_global`, `countryCode=IN`, Impact Engine formulas, unknown `impact_key`, uncached failures, exports, and Streamlit `AppTest` UI flows. | `tests/conftest.py`, `tests/test_*.py`, `pytest.ini` |
-| **Accessibility** | `st.set_page_config` first, descriptive labels and `help=` on every widget, Okabe-Ito colorblind-safe palette paired with explicit text labels (never color-only), captions + accessible data-table equivalents below every Plotly chart, sidebar "How to use", plain-language errors. | `app.py`, `services/charts.py`, `config.py`, `.streamlit/config.toml` |
-| **Problem Statement Alignment** | Tailored Indian winter-smog & urban air assistant combining real CAMS/Open-Meteo data + manual CPCB override, four dedicated tabs (Daily routine, Indoor air, Sustainable alternatives, Community actions), deterministic Impact Engine + Choice Simulator, checklist, follow-up refinement, exports, and non-medical safety guidance. | `app.py`, `services/*.py`, `templates/*.json`, `config.py` |
+| **Code Quality** | Thin entry point (`app.py`) delegating to focused `ui/` and `services/` modules; `mypy --strict` (zero `Any` in app/service code); strict `ruff` (`E,F,W,I,B,SIM,C4,UP,PL,RET,ARG,PTH,PERF,D,C90<=8,ANN`, Google docstrings, max 5 args); `bandit` static security scan with 0 findings; centralized constants; `logging` instead of `print`; GitHub Actions CI. | `app.py`, `config.py`, `ui/*.py`, `services/*.py`, `pyproject.toml`, `.github/workflows/ci.yml` |
+| **Security** | Unicode/Indic-safe `sanitize_input()` on all free text (strips HTML/scripts, braces, backticks, SQL comments while preserving ordinary English words), server-side enum validation, `<USER_DATA>` prompt isolation, strict Pydantic validation of Gemini output, `.env` via `python-dotenv`, zero `unsafe_allow_html`, `bandit`-verified, timeouts and specific exception handling. | `services/validators.py`, `services/gemini_client.py`, `services/air_data.py`, `.gitignore`, `.env.example` |
+| **Efficiency** | `@st.cache_data(ttl=3600)` on geocoding, air-data fetch, and Gemini calls with hashable inputs only; cached functions raise on error so failures/fallbacks are never cached; single structured JSON Gemini call per plan; timeout + 1 backoff retry; checkboxes never trigger API calls. | `services/air_data.py`, `services/gemini_client.py`, `ui/*.py` |
+| **Testing** | 63 passing `pytest` tests (95% coverage on `services/`) with mocked HTTP and Gemini clients (runs fully offline without a key), covering sanitization, CPCB breakpoint edges, 24h mean with missing values / <12h failure, `domains=cams_global`, `countryCode=IN`, Impact Engine formulas, unknown `impact_key`, uncached failures, exports, UI helpers, and Streamlit `AppTest` UI flows. | `tests/conftest.py`, `tests/test_*.py`, `pytest.ini` |
+| **Accessibility** | `st.set_page_config` first, descriptive labels and `help=` on every widget and metric, Okabe-Ito colorblind-safe palette paired with explicit text labels (never color-only), captions + accessible data-table equivalents below every Plotly chart, sidebar "How to use", plain-language errors. | `app.py`, `ui/*.py`, `services/charts.py`, `config.py`, `.streamlit/config.toml` |
+| **Problem Statement Alignment** | Tailored Indian winter-smog & urban air assistant combining real CAMS/Open-Meteo data + manual CPCB override, four dedicated tabs (Daily routine, Indoor air, Sustainable alternatives, Community actions), deterministic Impact Engine + Choice Simulator, checklist, follow-up refinement, exports, and non-medical safety guidance. | `app.py`, `ui/*.py`, `services/*.py`, `templates/*.json`, `config.py` |
 
 ---
 

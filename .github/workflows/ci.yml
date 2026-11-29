@@ -23,6 +23,8 @@ jobs:
       - name: Check formatting with ruff
         run: ruff format --check .
       - name: Type-check with mypy
-        run: mypy app.py config.py services
+        run: mypy app.py config.py services ui
+      - name: Security scan with bandit
+        run: bandit -r app.py config.py services ui -q
       - name: Run pytest with coverage
         run: pytest --cov=services --cov-report=term-missing
